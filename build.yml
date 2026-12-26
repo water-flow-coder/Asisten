@@ -1,0 +1,32 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak proyek
+        run: unzip -o AsistenSuara-offline.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unduh model Whisper
+        run: |
+          mkdir -p AsistenSuara/app/src/main/assets
+          curl -fL -o AsistenSuara/app/src/main/assets/ggml-base-q5_1.bin \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+      - name: Build
+        run: gradle -p AsistenSuara assembleDebug
+      - name: Pastikan library native ada
+        run: unzip -l AsistenSuara/app/build/outputs/apk/debug/app-debug.apk | grep libasisten.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AsistenSuara-apk
+          path: AsistenSuara/app/build/outputs/apk/debug/app-debug.apk
